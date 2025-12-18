@@ -2,266 +2,176 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Death Note: Caçada ao L</title>
+    <title>Death Note: The Game</title>
     <style>
-        body { background: #0d0d0d; color: #ccc; font-family: 'Courier New', monospace; margin: 0; padding: 20px; text-align: center; }
-        
-        /* Layout Principal */
-        #ui-top { display: flex; justify-content: space-between; padding: 10px; background: #1a1a1a; border-bottom: 2px solid #800; }
-        .stat-box { font-size: 18px; font-weight: bold; }
-        #money-display { color: gold; }
-        
-        /* Barra do L */
-        .bar-container { width: 60%; margin: 10px auto; background: #333; height: 25px; border-radius: 5px; position: relative; }
-        #l-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #ff8800, #ff0000); border-radius: 5px; transition: width 0.3s; }
-        .bar-text { position: absolute; width: 100%; top: 2px; text-align: center; color: white; text-shadow: 1px 1px 2px black; font-weight: bold; }
-
-        /* Grade de Jogadores */
-        #targets-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 20px; }
-        
-        .card { background: #222; border: 1px solid #444; padding: 15px; border-radius: 8px; position: relative; }
-        .card.dead { opacity: 0.5; border-color: #500; background: #100; pointer-events: none; }
-        .card h3 { margin: 5px 0; color: #eee; }
-        .card .id-hidden { filter: blur(4px); user-select: none; color: #888; }
-        .card .id-revealed { color: #0f0; font-weight: bold; filter: none; }
-        
-        .btn-action { width: 100%; margin: 5px 0; padding: 8px; cursor: pointer; border: none; color: white; font-weight: bold; transition: 0.2s; }
-        .btn-investigate { background: #004488; }
-        .btn-investigate:hover { background: #0066cc; }
-        .btn-kill { background: #880000; }
-        .btn-kill:hover { background: #cc0000; }
-
-        /* Minigame Modal */
-        #minigame-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 100; }
-        #minigame-area { width: 400px; height: 300px; background: #111; border: 2px solid #0f0; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); overflow: hidden; }
-        .evidence { width: 30px; height: 30px; background: red; border-radius: 50%; position: absolute; cursor: crosshair; }
-        
-        #btn-minigame { background: #333; color: #0f0; border: 1px solid #0f0; padding: 10px 20px; margin-top: 10px; cursor: pointer; font-size: 16px; }
-        #btn-minigame:hover { background: #0f0; color: black; }
-
+        body { background: #1a1a1a; color: #eee; font-family: 'Courier New', Courier, monospace; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        #game-container { width: 600px; background: #000; border: 2px solid #444; padding: 20px; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        .screen { display: none; }
+        .active { display: block; }
+        h1, h2 { text-align: center; color: #cc0000; text-transform: uppercase; }
+        .stats { display: flex; justify-content: space-between; margin-bottom: 20px; border-bottom: 1px solid #333; padding-bottom: 10px; }
+        input { width: 100%; padding: 10px; margin: 10px 0; background: #222; border: 1px solid #444; color: white; }
+        button { width: 100%; padding: 12px; cursor: pointer; background: #444; color: white; border: none; font-weight: bold; }
+        button:hover { background: #660000; }
+        .bar-bg { background: #333; width: 100%; height: 20px; margin: 10px 0; }
+        #suspicion-bar { background: #cc0000; height: 100%; width: 0%; transition: width 0.5s; }
+        .log { height: 100px; overflow-y: scroll; background: #111; padding: 10px; font-size: 12px; border: 1px solid #333; }
+        .shop-item { display: flex; justify-content: space-between; margin: 5px 0; padding: 5px; border: 1px solid #222; }
     </style>
 </head>
 <body>
 
-    <div id="ui-top">
-        <div class="stat-box">¥en: <span id="money-display">0</span></div>
-        <div class="stat-box">Alvos Vivos: <span id="alive-display">10</span></div>
+<div id="game-container">
+    <div id="menu" class="screen active">
+        <h1>DEATH NOTE</h1>
+        <p style="text-align: center;">Dinheiro: <span id="display-money">0</span> ¥en</p>
+        <button onclick="startGame()">COMEÇAR (¥en)</button>
+        <button onclick="showScreen('shop')" style="margin-top:10px;">LOJINHA</button>
+        <p id="save-msg" style="font-size: 10px; text-align: center;"></p>
     </div>
 
-    <div class="bar-container">
-        <div id="l-bar"></div>
-        <div class="bar-text">SUSPEITA DO L</div>
-    </div>
-
-    <button id="btn-minigame" onclick="startMinigame()">HACKEAR DADOS (Baixar Suspeita)</button>
-
-    <div id="targets-container">
+    <div id="game" class="screen">
+        <div class="stats">
+            <span>¥en: <b id="game-money">0</b></span>
+            <span>Vivos: <b id="game-alive">12</b></span>
         </div>
+        <div>Suspeita do L:</div>
+        <div class="bar-bg"><div id="suspicion-bar"></div></div>
+        
+        <div class="log" id="game-log">L está observando...</div>
 
-    <div id="minigame-modal">
-        <h2 style="color: #0f0; margin-top: 50px;">CLIQUE NAS EVIDÊNCIAS VERMELHAS!</h2>
-        <div id="minigame-area"></div>
-        <h3 id="timer" style="color: white;">Tempo: 3.00</h3>
+        <input type="text" id="target-name" placeholder="Nome da Vítima...">
+        <input type="text" id="target-id" placeholder="ID (Opcional - Mais Seguro)">
+        <button onclick="executeAction()">ESCREVER NO CADERNO</button>
     </div>
+
+    <div id="shop" class="screen">
+        <h2>LOJINHA SHINIGAMI</h2>
+        <div id="shop-list">
+            <div class="shop-item"><span>Olhos de Shinigami (Vê IDs)</span> <button onclick="buy(0)">500 ¥</button></div>
+            <div class="shop-item"><span>Apagador (Reduz Suspeita)</span> <button onclick="buy(1)">200 ¥</button></div>
+            <div class="shop-item"><span>Micro-Câmeras (Aumenta ¥)</span> <button onclick="buy(2)">400 ¥</button></div>
+            <div class="shop-item"><span>Falsificar Provas (Anti-L)</span> <button onclick="buy(3)">1000 ¥</button></div>
+        </div>
+        <button onclick="showScreen('menu')" style="margin-top:20px;">VOLTAR</button>
+    </div>
+</div>
 
 <script>
-    // --- DADOS DO JOGO ---
-    const names = ["Mikami", "Takada", "Misa", "Matsuda", "Ide", "Mogi", "Aizawa", "Near", "Mello", "L"];
-    let players = [];
-    let gameState = {
-        money: 500,
+    // ESTADO DO JOGO
+    let state = {
+        money: 100,
         suspicion: 0,
-        lIndex: -1 // Onde o L está escondido
+        players: [],
+        items: [false, false, false, false],
+        aliveCount: 12
     };
 
-    // --- INICIALIZAÇÃO ---
-    function initGame() {
-        // Carregar Save ou Criar Novo
-        if(localStorage.getItem('dn_save_v2')) {
-            const save = JSON.parse(localStorage.getItem('dn_save_v2'));
-            players = save.players;
-            gameState = save.gameState;
-        } else {
-            createPlayers();
-        }
-        renderBoard();
-        updateUI();
-    }
+    // NOMES PARA O JOGO
+    const names = ["Takada", "Matsuda", "Aizawa", "Mogi", "Ide", "Ukita", "Mikami", "Sayu", "Soichiro", "Misa", "L", "Near"];
 
-    function createPlayers() {
-        // Embaralha nomes
-        let shuffledNames = [...names].sort(() => Math.random() - 0.5);
-        
-        players = shuffledNames.map((name, index) => ({
-            name: name,
-            id: Math.floor(1000 + Math.random() * 9000), // ID Real
-            fakeId: Math.floor(1000 + Math.random() * 9000), // ID Falso pra confundir
-            isRevealed: false,
-            isDead: false,
-            isL: name === "L" // O personagem com nome L é o alvo principal
-        }));
-        
-        gameState.lIndex = players.findIndex(p => p.isL);
-    }
-
-    // --- LÓGICA PRINCIPAL ---
-    
-    function investigate(index) {
-        if(gameState.money >= 100) {
-            gameState.money -= 100;
-            players[index].isRevealed = true;
-            gameState.suspicion += 5; // Investigar gera pouca suspeita
-            saveGame();
-            renderBoard();
-            checkGameOver();
-        } else {
-            alert("Você precisa de 100 ¥en para investigar!");
-        }
-    }
-
-    function tryLuck(index) {
-        let p = players[index];
-        let success = false;
-
-        // Se ID revelado = 100% chance. Se não, 40% chance.
-        if (p.isRevealed) {
-            success = true;
-        } else {
-            if(Math.random() > 0.6) success = true; // Sorte difícil
-        }
-
-        if (success) {
-            p.isDead = true;
-            gameState.money += 300;
-            
-            if(p.isL) {
-                alert("PARABÉNS! VOCÊ ELIMINOU O L E VIROU O DEUS DO NOVO MUNDO!");
-                resetGame();
-                return;
-            } else {
-                alert("Alvo eliminado. Mas não era o L...");
-                gameState.suspicion += 15; // Matar capangas aumenta suspeita
-            }
-        } else {
-            alert("FALHA! O nome estava errado ou o ID não bateu.");
-            gameState.suspicion += 30; // Errar aumenta MUITO a suspeita
-        }
-
-        saveGame();
-        renderBoard();
-        checkGameOver();
-    }
-
-    function checkGameOver() {
-        if (gameState.suspicion >= 100) {
-            alert("GAME OVER! O L te encontrou e te prendeu.");
-            resetGame();
-        }
-        updateUI();
-    }
-
-    // --- INTERFACE ---
-    function renderBoard() {
-        const container = document.getElementById('targets-container');
-        container.innerHTML = '';
-
-        players.forEach((p, index) => {
-            let card = document.createElement('div');
-            card.className = `card ${p.isDead ? 'dead' : ''}`;
-            
-            let idDisplay = p.isRevealed 
-                ? `<span class="id-revealed">ID: ${p.id}</span>` 
-                : `<span class="id-hidden">ID: ${p.fakeId}</span>`;
-
-            card.innerHTML = `
-                <h3>${p.name}</h3>
-                ${p.isDead ? "<strong>[ELIMINADO]</strong>" : idDisplay}
-                ${!p.isDead ? `
-                    <button class="btn-action btn-investigate" onclick="investigate(${index})">Investigar ID (-100¥)</button>
-                    <button class="btn-action btn-kill" onclick="tryLuck(${index})">Escrever Nome (Sorte)</button>
-                ` : ''}
-            `;
-            container.appendChild(card);
-        });
+    // SALVAR E CARREGAR
+    function save() { localStorage.setItem('deathNoteSave', JSON.stringify(state)); }
+    function load() {
+        const saved = localStorage.getItem('deathNoteSave');
+        if(saved) state = JSON.parse(saved);
         updateUI();
     }
 
     function updateUI() {
-        document.getElementById('money-display').innerText = gameState.money;
-        document.getElementById('l-bar').style.width = gameState.suspicion + "%";
-        document.getElementById('alive-display').innerText = players.filter(p => !p.isDead).length;
+        document.getElementById('display-money').innerText = state.money;
+        document.getElementById('game-money').innerText = state.money;
+        document.getElementById('suspicion-bar').style.width = state.suspicion + "%";
+        document.getElementById('game-alive').innerText = state.aliveCount;
     }
 
-    function saveGame() {
-        localStorage.setItem('dn_save_v2', JSON.stringify({ players, gameState }));
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
     }
 
-    function resetGame() {
-        localStorage.removeItem('dn_save_v2');
-        gameState = { money: 500, suspicion: 0 };
-        createPlayers();
-        renderBoard();
+    function startGame() {
+        state.suspicion = 0;
+        state.aliveCount = 12;
+        state.players = names.map((n, i) => ({ name: n, id: Math.floor(1000 + Math.random() * 9000), alive: true }));
+        showScreen('game');
+        log("O jogo começou. O L está na espreita.");
+        updateUI();
     }
 
-    // --- MINIGAME: HACKEAR EVIDÊNCIAS ---
-    let miniTimer;
-    let score = 0;
-    
-    function startMinigame() {
-        if(gameState.suspicion <= 0) return alert("Sua suspeita já está zerada.");
+    function log(msg) {
+        const l = document.getElementById('game-log');
+        l.innerHTML += `<br>> ${msg}`;
+        l.scrollTop = l.scrollHeight;
+    }
+
+    function executeAction() {
+        const nameInput = document.getElementById('target-name').value;
+        const idInput = document.getElementById('target-id').value;
         
-        document.getElementById('minigame-modal').style.display = 'block';
-        const area = document.getElementById('minigame-area');
-        area.innerHTML = '';
-        score = 0;
-        let time = 3.0; // 3 Segundos
-        
-        // Criar 5 evidências
-        for(let i=0; i<5; i++) {
-            let dot = document.createElement('div');
-            dot.className = 'evidence';
-            dot.style.top = Math.random() * 270 + 'px';
-            dot.style.left = Math.random() * 370 + 'px';
-            dot.onclick = function() {
-                this.remove();
-                score++;
-                if(score >= 5) winMinigame();
-            };
-            area.appendChild(dot);
+        let target = state.players.find(p => p.name.toLowerCase() === nameInput.toLowerCase() && p.alive);
+
+        if (!target) {
+            log("Nome não encontrado ou já morto.");
+            state.suspicion += 10;
+        } else {
+            // Lógica de sorte ou ID
+            let success = false;
+            if (idInput == target.id) {
+                success = true;
+                log(`Sucesso! ${target.name} eliminado com ID.`);
+            } else if (idInput === "" && Math.random() > 0.5) {
+                success = true;
+                log(`Sorte! ${target.name} eliminado sem ID.`);
+                state.suspicion += 15; // Mais arriscado
+            } else {
+                log(`Falha! L encontrou pistas.`);
+                state.suspicion += 20;
+            }
+
+            if (success) {
+                target.alive = false;
+                state.aliveCount--;
+                state.money += 150;
+                if(target.name === "L") {
+                    alert("VOCÊ VENCEU! O L foi derrotado.");
+                    state.money += 1000;
+                    save();
+                    showScreen('menu');
+                }
+            }
         }
 
-        // Timer
-        let displayTimer = document.getElementById('timer');
-        miniTimer = setInterval(() => {
-            time -= 0.1;
-            displayTimer.innerText = "Tempo: " + time.toFixed(1);
-            if(time <= 0) {
-                loseMinigame();
-            }
-        }, 100);
-    }
-
-    function winMinigame() {
-        clearInterval(miniTimer);
-        document.getElementById('minigame-modal').style.display = 'none';
-        gameState.suspicion = Math.max(0, gameState.suspicion - 25); // Reduz 25%
-        alert("SISTEMA HACKEADO! Suspeita reduzida.");
-        saveGame();
+        // L Investiga
+        if (state.suspicion >= 100) {
+            alert("L te descobriu! GAME OVER.");
+            state.money = Math.floor(state.money / 2); // Perde metade do dinheiro
+            save();
+            showScreen('menu');
+        }
+        
         updateUI();
+        document.getElementById('target-name').value = "";
+        document.getElementById('target-id').value = "";
     }
 
-    function loseMinigame() {
-        clearInterval(miniTimer);
-        document.getElementById('minigame-modal').style.display = 'none';
-        gameState.suspicion += 10; // Aumenta suspeita por falhar
-        alert("FALHA NO HACK! O L rastreou sua tentativa.");
-        saveGame();
-        updateUI();
+    function buy(index) {
+        const prices = [500, 200, 400, 1000];
+        if (state.money >= prices[index]) {
+            state.money -= prices[index];
+            if(index === 0) log("Agora você pode ver IDs (em breve)");
+            if(index === 1) state.suspicion = Math.max(0, state.suspicion - 30);
+            save();
+            updateUI();
+            alert("Item comprado!");
+        } else {
+            alert("¥en insuficiente!");
+        }
     }
 
-    // Iniciar
-    initGame();
-
+    window.onload = load;
 </script>
+
 </body>
 </html>
+
